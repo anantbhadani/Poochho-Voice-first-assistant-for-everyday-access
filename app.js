@@ -27,15 +27,41 @@
     return best;
   }
   function detectReplyLang(q,product){
-    if(selectedLang==="en-IN"||selectedLang==="ta-IN")return selectedLang;
-    if(/[\u0B80-\u0BFF]/.test(q))return "ta-IN";
-    if(/[\u0900-\u097F]/.test(q))return "hi-IN";
     const n=normalize(q);
-    const englishCue=/\b(what|where|how|tell|please|is|are|find|show|name|used|called|give|can|i|need|looking|for)\b/.test(n);
-    const hindiCue=/\b(kya|ka|ki|ke|hai|hain|kaise|kahan|batao|chahiye|wala|wali|mein|me|ko|aur|iska|naam|bhindi|aawala|aawla|amla|sarson|jeera|hing|mirchi|sabzi)\b/.test(n);
+    if(/[\u0B80-\u0BFF]/.test(q))return "ta-IN";
+    if(/[\u0900-\u097F]/.test(q)){
+      // Devanagari may contain Hindi, Bhojpuri, or English spoken with an Indian accent.
+      if(/(व्हाट|वॉट|इस|इज|हाउ|ह्वाट|कैपुचीनो|कैप्युचीनो|ऑनलाइन पेमेंट)/.test(q))return "hi-IN";
+      if(/(का हो|कइसे|कइसे|बानी|बा|हई|हउआ|रउआ|करतानी|कइल|होई)/.test(q))return "bho-IN";
+      return "hi-IN";
+    }
+    const englishCue=/\b(what|where|how|tell|please|is|are|find|show|name|used|called|give|can|i|need|looking|for|cappuccino|payment|online|transaction)\b/.test(n);
+    const hindiCue=/\b(kya|ka|ki|ke|hai|hain|kaise|kahan|batao|chahiye|wala|wali|mein|me|ko|aur|iska|naam|bhindi|aawala|aawla|amla|sarson|jeera|hing|mirchi|sabzi|kaise|karte|karna|hota)\b/.test(n);
     if(englishCue&&!hindiCue)return "en-IN";
-    if(product||hindiCue||selectedLang==="bho-IN")return selectedLang==="bho-IN"?"bho-IN":"hi-IN";
-    return "en-IN";
+    if(hindiCue||product||selectedLang==="bho-IN")return selectedLang==="bho-IN"?"bho-IN":"hi-IN";
+    return selectedLang==="ta-IN"?"ta-IN":selectedLang==="en-IN"?"en-IN":"hi-IN";
+  }
+  function answerIntent(q,lang){
+    const n=normalize(q);
+    const payment=/(online payment|online transaction|digital payment|upi|पेमेंट|पेमेन्ट|ऑनलाइन भुगतान|ऑनलाइन पेमेंट|ट्रांजैक्शन|लेन देन|payment|transaction)/.test(n);
+    if(payment){
+      return line(lang,
+        "You can make a safe online payment using a trusted UPI app or your bank app: open it, choose Pay or Scan, verify the recipient name and amount, then approve only if everything is correct. Never share your UPI PIN, OTP or password with anyone. A UPI PIN is entered only inside your trusted payment app to authorize a payment.",
+        "ऑनलाइन पेमेंट ऐसे कर सकते हैं: अपना भरोसेमंद UPI या बैंक ऐप खोलें, Pay या Scan चुनें, सामने वाले का नाम और रकम ध्यान से जाँचें, फिर सही होने पर ही भुगतान मंज़ूर करें। अपना UPI PIN, OTP या पासवर्ड किसी को न बताएं। PIN सिर्फ अपने भरोसेमंद पेमेंट ऐप में भुगतान मंज़ूर करने के लिए डालें।",
+        "ஆன்லைன் பணம் செலுத்த, நம்பகமான UPI அல்லது வங்கி செயலியைத் திறந்து Pay அல்லது Scan தேர்வு செய்யுங்கள். பெறுநரின் பெயரும் தொகையும் சரிபார்த்து, சரியாக இருந்தால் மட்டுமே உறுதிப்படுத்துங்கள். UPI PIN, OTP அல்லது கடவுச்சொல்லை யாரிடமும் பகிர வேண்டாம்.",
+        "ऑनलाइन पेमेंट खातिर अपना भरोसेमंद UPI या बैंक ऐप खोलीं, Pay या Scan चुनीं, सामने वाला के नाम अउर रकम जाँच लीं, तबे सही होखे त भुगतान मंजूर करीं। UPI PIN, OTP या पासवर्ड केहू से मत बताईं।");
+    }
+    if(/cappuccino|capuchino|कैपुचीनो|कैप्युचीनो|कैपुचिनो|कपुचीनो|व्हाट इस/.test(n)||/(what is|whats|tell me about).*(coffee|cappuccino)/.test(n)){
+      return line(lang,
+        "Cappuccino is an espresso-based coffee made with espresso, steamed milk and a thick layer of milk foam. It is usually served in a small cup and has a balanced coffee-and-milk taste.",
+        "कैपुचीनो एक कॉफी है, जो एस्प्रेसो, गरम भाप से फेंटे हुए दूध और ऊपर दूध के झाग से बनती है। इसका स्वाद कॉफी और दूध का संतुलित मिश्रण होता है।",
+        "கப்புச்சினோ என்பது எஸ்பிரெசோ காபி, சூடாக்கிய பால் மற்றும் மேலே பால் நுரையுடன் தயாரிக்கப்படும் காபி.",
+        "कैपुचीनो एगो कॉफी ह, जे एस्प्रेसो, गरम दूध अउर ऊपर दूध के झाग से बनावल जाला।");
+    }
+    if(/two online|2 online|do online|दो ऑनलाइन|दो ट्रांज|ट्रांजैक्शन कैसे|payment kaise/.test(n)){
+      return line(lang,"If you mean making two online transactions, make each payment separately and verify the recipient and amount before confirming each one. Never share your PIN or OTP.","अगर आप दो ऑनलाइन ट्रांजैक्शन करना चाहते हैं, तो दोनों भुगतान अलग-अलग करें। हर बार प्राप्तकर्ता और रकम जाँचकर ही पुष्टि करें। PIN या OTP किसी से साझा न करें।","இரண்டு ஆன்லைன் பரிவர்த்தனைகள் செய்ய வேண்டுமெனில் ஒவ்வொன்றையும் தனித்தனியாக செய்து, பெறுநர் மற்றும் தொகையைச் சரிபார்க்கவும். PIN அல்லது OTP பகிர வேண்டாம்.","दू गो ऑनलाइन ट्रांजैक्शन करे के होखे त दुनो भुगतान अलग-अलग करीं। हर बेर नाम अउर रकम जाँच के तबे पुष्टि करीं। PIN या OTP मत बताईं।");
+    }
+    return "";
   }
   function line(lang,en,hi,ta,bho){return lang==="ta-IN"?ta:lang==="en-IN"?en:lang==="bho-IN"?(bho||hi):hi;}
   function responseFor(p,q,lang){
@@ -52,7 +78,7 @@
   function addBubble(text,type){const empty=conversation.querySelector(".conversation-empty");if(empty)empty.remove();const row=document.createElement("div");row.className="message "+type;const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=text;row.appendChild(bubble);conversation.appendChild(row);conversation.scrollTop=conversation.scrollHeight;}
   function addCard(p,lang){const card=document.createElement("article");card.className="product-result";const art=document.createElement("div");art.className="product-art";art.textContent=p.emoji;const info=document.createElement("div");const title=document.createElement("h3");title.textContent=p.en;const detail=document.createElement("p");detail.textContent=line(lang,p.detail.en,p.detail.hi,p.detail.ta,p.detail.hi);const names=document.createElement("p");names.textContent="Hindi: "+p.hi+" · Bhojpuri: "+p.bho+" · Tamil: "+p.ta+(p.gu?" · Gujarati: "+p.gu:"")+(p.kn?" · Kannada: "+p.kn:"")+(p.te?" · Telugu: "+p.te:"");const use=document.createElement("p");use.textContent=line(lang,(p.uses&&p.uses.en)||p.detail.en,(p.uses&&p.uses.hi)||p.detail.hi,(p.uses&&p.uses.ta)||p.detail.ta,(p.uses&&p.uses.hi)||p.detail.hi);const shop=document.createElement("span");shop.className="say";shop.textContent=line(lang,p.shop.en,p.shop.hi,p.shop.ta,p.shop.hi);info.append(title,detail,names,use,shop);card.append(art,info);conversation.appendChild(card);conversation.scrollTop=conversation.scrollHeight;}
   function speak(text,lang){if(!hasSpeech)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang==="ta-IN"?"ta-IN":lang==="en-IN"?"en-IN":"hi-IN";u.rate=.88;const voices=window.speechSynthesis.getVoices();const voice=voices.find(v=>v.lang.toLowerCase()===u.lang.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(u.lang.slice(0,2)));if(voice)u.voice=voice;u.onstart=()=>setStatus("Poochho is speaking");u.onend=()=>setStatus("Ready when you are");u.onerror=()=>setStatus("Answer shown on screen");window.speechSynthesis.speak(u);}
-  function handleQuery(q){const query=String(q||"").trim();if(!query)return;addBubble(query,"user");const p=findProduct(query);const lang=detectReplyLang(query,p);const answer=responseFor(p,query,lang);lastAnswer=answer;addBubble(answer,"assistant");if(p)addCard(p,lang);speak(answer,lang);setStatus("Ready when you are");voiceHeading.textContent=p?"I found a likely match":"Let's find it together";voiceSub.textContent=p?"Check the names and details below.":"Try describing its colour or use, or choose a sample below.";}
+  function handleQuery(q){const query=String(q||"").trim();if(!query)return;addBubble(query,"user");const p=findProduct(query);const lang=detectReplyLang(query,p);const intent=answerIntent(query,lang);const answer=intent||responseFor(p,query,lang);lastAnswer=answer;addBubble(answer,"assistant");if(p&&!intent)addCard(p,lang);speak(answer,lang);setStatus("Ready when you are");voiceHeading.textContent=(p&&!intent)?"I found a likely match":intent?"Here's a simple answer":"Let's find it together";voiceSub.textContent=(p&&!intent)?"Check the names and details below.":intent?"You can ask naturally in Hindi, Bhojpuri, English or a mix.":"Try describing what it is used for, or choose a sample below.";}
   function setupRecognition(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return false;recognition=new SR();recognition.lang=selectedLang==="bho-IN"?"hi-IN":selectedLang;recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=3;
     recognition.onstart=()=>{listening=true;lastAnswer="";setStatus("Listening to your voice…",true);voiceHeading.textContent="Haanji, boliye…";voiceSub.textContent="Take your time. I'm listening.";};
     recognition.onresult=e=>{let finalText="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t;}if(interim)voiceSub.textContent="I heard: “"+interim+"”";if(finalText)handleQuery(finalText);};
